@@ -875,8 +875,14 @@ class Table extends TWrapper implements Renderable, ReleaseAble
         // tableScript — 原生 JS 实现（替代原 jQuery 版）
         // 使用事件委托挂到 document，AJAX 刷新表格后新 DOM 自动生效
         (function(tableId, formId, delay) {
-            if (window.__table_script_bound) return;
-            window.__table_script_bound = true;
+            // 按表格 id 去重（同一表格重复渲染只绑定一次）：
+            // 不能用全局一次性标记，否则同页面多表格（如 tab+table）只有第一个
+            // 表格能绑定交互并触发延迟加载，其余表格不拉取数据
+            if (!window.__table_script_bound) {
+                window.__table_script_bound = {};
+            }
+            if (window.__table_script_bound[tableId]) return;
+            window.__table_script_bound[tableId] = true;
 
             document.addEventListener('dblclick', function(e) {
                 // 排除输入组件 / 按钮 / 链接 —— 双击它们不应触发行双击
